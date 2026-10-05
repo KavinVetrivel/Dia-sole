@@ -445,12 +445,12 @@ class FootImageWidget extends StatelessWidget {
               ),
 
               // 2. Soft Radial Heatmaps
-              _buildHeatmap(w, h, s1X, s1Y, pressureS1),
-              _buildHeatmap(w, h, s2X, s2Y, pressureS2),
-              _buildHeatmap(w, h, s3X, s3Y, pressureS3),
-              _buildHeatmap(w, h, s4X, s4Y, pressureS4),
-              _buildHeatmap(w, h, s5X, s5Y, pressureS5),
-              _buildHeatmap(w, h, s6X, s6Y, pressureS6),
+              _buildHeatmap(w, h, s1X, s1Y, pressureS1, tempS1Diff),
+              _buildHeatmap(w, h, s2X, s2Y, pressureS2, tempS2Diff),
+              _buildHeatmap(w, h, s3X, s3Y, pressureS3, tempS3Diff),
+              _buildHeatmap(w, h, s4X, s4Y, pressureS4, tempS4Diff),
+              _buildHeatmap(w, h, s5X, s5Y, pressureS5, null),
+              _buildHeatmap(w, h, s6X, s6Y, pressureS6, tempS6Diff),
 
               // 3. Sensor Anchors
               _buildSensor(context, w, h, s1X, s1Y, pressureS1, tempS1, tempS1Diff),
@@ -466,19 +466,32 @@ class FootImageWidget extends StatelessWidget {
     );
   }
 
+  Color _getPointColor(double pressure, double? tempDiff) {
+    if (displayType == "Temperature" && tempDiff != null) {
+      if (tempDiff == 0) return Colors.green;
+      if (tempDiff < 2) return Colors.yellow.shade600;
+      return Colors.red;
+    }
+    return pressure >= 70.0 ? Colors.red : Colors.green;
+  }
+
   Widget _buildHeatmap(
     double w,
     double h,
     double dx,
     double dy,
     double pressure,
+    double? tempDiff,
   ) {
-    if (pressure <= 10.0) return const SizedBox();
+    Color pointColor = _getPointColor(pressure, tempDiff);
+    if (pointColor == Colors.green) return const SizedBox();
 
-    double normalizedPressure = (pressure / 100.0).clamp(0.0, 1.0);
+    double intensity = displayType == "Temperature"
+        ? ((tempDiff ?? 0) / 2.0).clamp(0.4, 1.0)
+        : (pressure / 100.0).clamp(0.4, 1.0);
 
-    // Heatmap bloom size
-    double size = w * 0.9 * normalizedPressure;
+    double size = w * 0.9 * intensity;
+    Color baseColor = pointColor == Colors.red ? Colors.red : Colors.orange;
 
     return Positioned(
       left: (dx * w) - (size / 2),
@@ -490,9 +503,9 @@ class FootImageWidget extends StatelessWidget {
           shape: BoxShape.circle,
           gradient: RadialGradient(
             colors: [
-              Colors.red.withValues(alpha: 0.6 * normalizedPressure),
-              Colors.orange.withValues(alpha: 0.4 * normalizedPressure),
-              Colors.yellow.withValues(alpha: 0.2 * normalizedPressure),
+              baseColor.withValues(alpha: 0.6 * intensity),
+              baseColor == Colors.red ? Colors.orange.withValues(alpha: 0.4 * intensity) : Colors.yellow.withValues(alpha: 0.4 * intensity),
+              Colors.yellow.withValues(alpha: 0.2 * intensity),
               Colors.transparent,
             ],
             stops: const [0.0, 0.4, 0.7, 1.0],
@@ -516,18 +529,7 @@ class FootImageWidget extends StatelessWidget {
       return const SizedBox(); // Hide midfoot for temp view
     }
 
-    Color circleColor;
-    if (displayType == "Temperature" && tempDiff != null) {
-      if (tempDiff == 0) {
-        circleColor = Colors.green;
-      } else if (tempDiff < 2) {
-        circleColor = Colors.yellow.shade600;
-      } else {
-        circleColor = Colors.red;
-      }
-    } else {
-      circleColor = pressure >= 70.0 ? Colors.red : Colors.green;
-    }
+    Color circleColor = _getPointColor(pressure, tempDiff);
 
     String formatVal(double v) => v >= 100 ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
     

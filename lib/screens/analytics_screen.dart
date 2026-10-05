@@ -382,7 +382,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               const SizedBox(height: 16),
               _buildMonthlyAnomalyTrendChart("Pressure"),
               const SizedBox(height: 24),
-              _buildSectionTitle("Weekly Average Pressure"),
+              _buildSectionTitle("Weekly Pressure Anomalies"),
               const SizedBox(height: 16),
               _buildWeeklyAverageChart("Pressure"),
             ] else ...[
@@ -390,7 +390,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               const SizedBox(height: 16),
               _buildMonthlyAnomalyTrendChart("Temperature"),
               const SizedBox(height: 24),
-              _buildSectionTitle("Weekly Average Temperature"),
+              _buildSectionTitle("Weekly Temperature Anomalies"),
               const SizedBox(height: 16),
               _buildWeeklyAverageChart("Temperature"),
             ],

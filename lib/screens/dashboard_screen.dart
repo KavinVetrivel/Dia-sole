@@ -177,7 +177,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          "REAL-TIME PRESSURE",
+                          "REAL-TIME UPDATES",
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
