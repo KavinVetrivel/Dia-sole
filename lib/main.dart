@@ -8,15 +8,17 @@ import 'screens/signup_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'services/sync_scheduler_service.dart';
 import 'services/sensor_data_provider.dart';
+import 'services/user_profile_provider.dart';
+import 'services/analytics_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Initialize Firebase using the generated CLI options
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  
+
   final String startupTimestamp = DateTime.now().toIso8601String();
   print('');
   print('╔══════════════════════════════════════════════════════════════╗');
@@ -41,6 +43,8 @@ class DiaSoleApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => SensorDataProvider()),
+        ChangeNotifierProvider(create: (_) => UserProfileProvider()),
+        ChangeNotifierProvider(create: (_) => AnalyticsProvider()),
       ],
       child: MaterialApp(
         title: 'DiaSole',

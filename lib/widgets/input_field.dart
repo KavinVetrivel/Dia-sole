@@ -41,7 +41,7 @@ class InputField extends StatelessWidget {
               label,
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
-                fontSize: 14,
+                fontSize: 16,
                 color: AppTheme.textPrimary,
               ),
             ),
@@ -62,7 +62,7 @@ class InputField extends StatelessWidget {
             controller: controller,
             obscureText: obscureText,
             keyboardType: keyboardType,
-            style: const TextStyle(fontWeight: FontWeight.w500),
+            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 17),
             decoration: InputDecoration(
               hintText: label.contains("Email")
                   ? "name@example.com"

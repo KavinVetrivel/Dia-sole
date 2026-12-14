@@ -77,7 +77,7 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
               Expanded(
                 child: Column(
                   children: [
-                    const Text("Left Foot", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
+                    const Text("Left Foot", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
                     const SizedBox(height: 8),
                     _buildValuesList("Left"),
                   ],
@@ -87,7 +87,7 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
               Expanded(
                 child: Column(
                   children: [
-                    const Text("Right Foot", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black87)),
+                    const Text("Right Foot", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
                     const SizedBox(height: 8),
                     _buildValuesList("Right"),
                   ],
@@ -189,6 +189,7 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
             child: Text(
               title == "Overview" ? "Overview" : "$title Foot",
               style: TextStyle(
+                fontSize: 15,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 color: isSelected ? Colors.black87 : Colors.grey.shade600,
               ),
@@ -238,6 +239,7 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
             child: Text(
               title,
               style: TextStyle(
+                fontSize: 15,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 color: isSelected ? Colors.black87 : Colors.grey.shade600,
               ),
@@ -290,7 +292,7 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
     Color valueColor;
     if (_displayType == "Temperature" && tempDiff != null) {
        if (tempDiff == 0) valueColor = Colors.green;
-       else if (tempDiff < 2) valueColor = Colors.yellow.shade700;
+       else if (tempDiff <= 2.0) valueColor = Colors.yellow.shade700;
        else valueColor = Colors.red;
     } else {
        valueColor = pressure >= 70.0 ? Colors.red : Colors.green;
@@ -323,7 +325,7 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: Colors.blue.shade900,
-                  fontSize: 16,
+                  fontSize: 17,
                 ),
               ),
             ),
@@ -338,7 +340,7 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
               child: Text(
                 displayValue,
                 style: TextStyle(
-                  fontSize: 18, 
+                  fontSize: 20, 
                   color: Colors.grey.shade800, 
                   fontWeight: FontWeight.w600,
                 ),
@@ -469,7 +471,7 @@ class FootImageWidget extends StatelessWidget {
   Color _getPointColor(double pressure, double? tempDiff) {
     if (displayType == "Temperature" && tempDiff != null) {
       if (tempDiff == 0) return Colors.green;
-      if (tempDiff < 2) return Colors.yellow.shade600;
+      if (tempDiff <= 2.0) return Colors.yellow.shade600;
       return Colors.red;
     }
     return pressure >= 70.0 ? Colors.red : Colors.green;

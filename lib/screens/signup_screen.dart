@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../services/user_profile_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/input_field.dart';
 import '../widgets/primary_button.dart';
@@ -12,6 +14,22 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   bool _agreedToTerms = false;
+  bool _obscurePassword = true;
+  final TextEditingController _firstNameController = TextEditingController();
+  final TextEditingController _lastNameController = TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _usernameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +57,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   height: 64,
                   width: 64,
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryBlue.withOpacity(0.1),
+                    color: AppTheme.primaryBlue.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Icon(
@@ -66,14 +84,14 @@ class _SignupScreenState extends State<SignupScreen> {
                 children: [
                   Expanded(
                     child: InputField(
-                      controller: TextEditingController(),
+                      controller: _firstNameController,
                       label: "First Name",
                     ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: InputField(
-                      controller: TextEditingController(),
+                      controller: _lastNameController,
                       label: "Last Name",
                     ),
                   ),
@@ -81,25 +99,33 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
               const SizedBox(height: 16),
               InputField(
-                controller: TextEditingController(),
+                controller: _usernameController,
                 label: "Username",
                 prefixIcon: Icons.alternate_email_rounded,
               ),
               const SizedBox(height: 16),
               InputField(
-                controller: TextEditingController(),
+                controller: _emailController,
                 label: "Email Address",
                 prefixIcon: Icons.email_outlined,
+                keyboardType: TextInputType.emailAddress,
               ),
               const SizedBox(height: 16),
               InputField(
-                controller: TextEditingController(),
+                controller: _passwordController,
                 label: "Password",
                 prefixIcon: Icons.lock_outline_rounded,
-                obscureText: true,
-                suffixIcon: const Icon(
-                  Icons.visibility_off_outlined,
-                  color: AppTheme.textSecondary,
+                obscureText: _obscurePassword,
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    color: AppTheme.textSecondary,
+                  ),
+                  onPressed: () {
+                    setState(() => _obscurePassword = !_obscurePassword);
+                  },
                 ),
               ),
               const SizedBox(height: 24),
@@ -122,7 +148,10 @@ class _SignupScreenState extends State<SignupScreen> {
                       children: [
                         const Text(
                           "I agree to the ",
-                          style: TextStyle(color: AppTheme.textSecondary),
+                          style: TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 15,
+                          ),
                         ),
                         GestureDetector(
                           onTap: () {},
@@ -131,12 +160,16 @@ class _SignupScreenState extends State<SignupScreen> {
                             style: TextStyle(
                               color: AppTheme.primaryBlue,
                               fontWeight: FontWeight.bold,
+                              fontSize: 15,
                             ),
                           ),
                         ),
                         const Text(
                           " and ",
-                          style: TextStyle(color: AppTheme.textSecondary),
+                          style: TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 15,
+                          ),
                         ),
                         GestureDetector(
                           onTap: () {},
@@ -145,6 +178,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             style: TextStyle(
                               color: AppTheme.primaryBlue,
                               fontWeight: FontWeight.bold,
+                              fontSize: 15,
                             ),
                           ),
                         ),
@@ -156,14 +190,29 @@ class _SignupScreenState extends State<SignupScreen> {
               const SizedBox(height: 24),
               PrimaryButton(
                 text: "Create Account",
-                onPressed: () {
-                  if (_agreedToTerms) {
-                    Navigator.pushReplacementNamed(context, '/dashboard');
-                  } else {
+                onPressed: () async {
+                  if (!_agreedToTerms) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text("Please agree to terms")),
                     );
+                    return;
                   }
+
+                  final fullName = [
+                    _firstNameController.text.trim(),
+                    _lastNameController.text.trim(),
+                  ].where((s) => s.isNotEmpty).join(' ');
+                  final email = _emailController.text.trim();
+
+                  await context.read<UserProfileProvider>().setAccountInfo(
+                    name: fullName.isNotEmpty
+                        ? fullName
+                        : _usernameController.text.trim(),
+                    email: email.isNotEmpty ? email : null,
+                  );
+
+                  if (!context.mounted) return;
+                  Navigator.pushReplacementNamed(context, '/dashboard');
                 },
               ),
               const SizedBox(height: 24),
@@ -172,17 +221,21 @@ class _SignupScreenState extends State<SignupScreen> {
                 children: [
                   const Text(
                     "Already have an account? ",
-                    style: TextStyle(color: AppTheme.textSecondary),
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 16,
+                    ),
                   ),
                   GestureDetector(
                     onTap: () {
                       Navigator.pop(context);
                     },
-                    child: Text(
+                    child: const Text(
                       "Log In",
                       style: TextStyle(
                         color: AppTheme.primaryBlue,
                         fontWeight: FontWeight.bold,
+                        fontSize: 16,
                       ),
                     ),
                   ),

@@ -1,11 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../services/user_profile_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/input_field.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/social_button.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final TextEditingController _idController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _idController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +38,6 @@ class LoginScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 40),
-                // Logo Area, centered
                 Column(
                   children: [
                     Container(
@@ -63,33 +80,38 @@ class LoginScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 32),
                 InputField(
-                  controller: TextEditingController(),
+                  controller: _idController,
                   label: "Username / ID",
                   prefixIcon: Icons.person_outline_rounded,
                 ),
                 const SizedBox(height: 16),
                 InputField(
-                  controller: TextEditingController(),
+                  controller: _passwordController,
                   label: "Password",
                   prefixIcon: Icons.lock_outline_rounded,
                   suffixIcon: IconButton(
-                    icon: const Icon(
-                      Icons.visibility_off_outlined,
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
                       color: AppTheme.textSecondary,
                     ),
-                    onPressed: () {},
+                    onPressed: () {
+                      setState(() => _obscurePassword = !_obscurePassword);
+                    },
                   ),
-                  obscureText: true,
+                  obscureText: _obscurePassword,
                 ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () {},
-                    child: Text(
+                    child: const Text(
                       "Forgot?",
                       style: TextStyle(
                         color: AppTheme.primaryBlue,
                         fontWeight: FontWeight.w600,
+                        fontSize: 15,
                       ),
                     ),
                   ),
@@ -97,7 +119,14 @@ class LoginScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 PrimaryButton(
                   text: "Login",
-                  onPressed: () {
+                  onPressed: () async {
+                    final id = _idController.text.trim();
+                    final profile = context.read<UserProfileProvider>();
+                    if (id.contains('@') &&
+                        profile.email == UserProfileProvider.defaultEmail) {
+                      await profile.setAccountInfo(email: id);
+                    }
+                    if (!context.mounted) return;
                     Navigator.pushReplacementNamed(context, '/dashboard');
                   },
                 ),
@@ -109,7 +138,10 @@ class LoginScreen extends StatelessWidget {
                       padding: EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
                         "OR",
-                        style: TextStyle(color: AppTheme.textSecondary),
+                        style: TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
                     Expanded(child: Divider()),
@@ -119,7 +151,7 @@ class LoginScreen extends StatelessWidget {
                 SocialButton(
                   text: "Login with Google",
                   onPressed: () {},
-                  assetName: "assets/google.png", // Placeholder
+                  assetName: "assets/google.png",
                 ),
                 const SizedBox(height: 48),
                 Row(
@@ -127,17 +159,21 @@ class LoginScreen extends StatelessWidget {
                   children: [
                     const Text(
                       "Don't have an account? ",
-                      style: TextStyle(color: AppTheme.textSecondary),
+                      style: TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 16,
+                      ),
                     ),
                     GestureDetector(
                       onTap: () {
                         Navigator.pushNamed(context, '/signup');
                       },
-                      child: Text(
+                      child: const Text(
                         "Get DiaSole",
                         style: TextStyle(
                           color: AppTheme.primaryBlue,
                           fontWeight: FontWeight.bold,
+                          fontSize: 16,
                         ),
                       ),
                     ),
@@ -153,7 +189,7 @@ class LoginScreen extends StatelessWidget {
                         "Privacy Policy",
                         style: TextStyle(
                           color: AppTheme.textSecondary,
-                          fontSize: 12,
+                          fontSize: 14,
                         ),
                       ),
                     ),
@@ -163,7 +199,7 @@ class LoginScreen extends StatelessWidget {
                         "Terms of Use",
                         style: TextStyle(
                           color: AppTheme.textSecondary,
-                          fontSize: 12,
+                          fontSize: 14,
                         ),
                       ),
                     ),

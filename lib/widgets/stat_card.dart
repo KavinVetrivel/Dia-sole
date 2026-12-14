@@ -52,7 +52,7 @@ class StatCard extends StatelessWidget {
           Text(
             title.toUpperCase(),
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: AppTheme.textSecondary,
               letterSpacing: 0.5,
@@ -66,7 +66,7 @@ class StatCard extends StatelessWidget {
               Text(
                 value,
                 style: const TextStyle(
-                  fontSize: 24,
+                  fontSize: 26,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.textPrimary,
                 ),
@@ -77,7 +77,7 @@ class StatCard extends StatelessWidget {
                   child: Text(
                     unit!,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: AppTheme.textSecondary,
                     ),

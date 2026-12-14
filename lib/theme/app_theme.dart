@@ -22,20 +22,26 @@ class AppTheme {
         displayLarge: GoogleFonts.inter(
           color: textPrimary,
           fontWeight: FontWeight.bold,
-          fontSize: 32,
+          fontSize: 35,
         ),
         displayMedium: GoogleFonts.inter(
           color: textPrimary,
           fontWeight: FontWeight.bold,
-          fontSize: 28,
+          fontSize: 31,
         ),
         titleLarge: GoogleFonts.inter(
           color: textPrimary,
           fontWeight: FontWeight.w600,
-          fontSize: 22,
+          fontSize: 25,
         ),
-        bodyLarge: GoogleFonts.inter(color: textPrimary, fontSize: 16),
-        bodyMedium: GoogleFonts.inter(color: textSecondary, fontSize: 14),
+        titleMedium: GoogleFonts.inter(
+          color: textPrimary,
+          fontWeight: FontWeight.w600,
+          fontSize: 20,
+        ),
+        bodyLarge: GoogleFonts.inter(color: textPrimary, fontSize: 18),
+        bodyMedium: GoogleFonts.inter(color: textSecondary, fontSize: 16),
+        bodySmall: GoogleFonts.inter(color: textSecondary, fontSize: 14),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -69,7 +75,7 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(vertical: 16),
           textStyle: GoogleFonts.inter(
             fontWeight: FontWeight.w600,
-            fontSize: 16,
+            fontSize: 18,
           ),
         ),
       ),

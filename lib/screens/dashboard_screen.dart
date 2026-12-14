@@ -35,18 +35,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildBody() {
-    switch (_navIndex) {
-      case 0:
-        return _buildDashboardContent();
-      case 1:
-        return const AnalyticsScreen();
-      case 2:
-        return const NotificationsScreen();
-      case 3:
-        return const ProfileScreen();
-      default:
-        return _buildDashboardContent();
-    }
+    return IndexedStack(
+      index: _navIndex,
+      children: [
+        _buildDashboardContent(),
+        const AnalyticsScreen(),
+        const NotificationsScreen(),
+        const ProfileScreen(),
+      ],
+    );
   }
 
   Widget _buildDashboardContent() {
@@ -94,7 +91,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const Text(
               "DiaSole",
               style: TextStyle(
-                fontSize: 24,
+                fontSize: 26,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.textPrimary,
               ),
@@ -111,7 +108,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(width: 4),
             const Text(
               "78%",
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
             ),
             const SizedBox(width: 12),
             Icon(
@@ -179,7 +176,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const Text(
                           "REAL-TIME UPDATES",
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: AppTheme.textSecondary,
                             letterSpacing: 1,
@@ -188,7 +185,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const Text(
                           "Active Foot Health Analysis",
                           style: TextStyle(
-                            fontSize: 20,
+                            fontSize: 22,
                             fontWeight: FontWeight.bold,
                             color: AppTheme.textPrimary,
                           ),
@@ -217,7 +214,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           style: const TextStyle(
                             color: Colors.green,
                             fontWeight: FontWeight.bold,
-                            fontSize: 10,
+                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -299,7 +296,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       "Medical Insight",
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 16,
+                        fontSize: 18,
                         color: alertColor,
                       ),
                     ),
@@ -308,7 +305,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       alertText,
                       style: const TextStyle(
                         color: AppTheme.textSecondary,
-                        fontSize: 14,
+                        fontSize: 16,
                         height: 1.5,
                       ),
                     ),

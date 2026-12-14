@@ -86,7 +86,7 @@ class _SyncCardState extends State<SyncCard> {
           const Text(
             "Set Test Schedule",
             style: TextStyle(
-              fontSize: 18,
+              fontSize: 20,
               fontWeight: FontWeight.bold,
               color: AppTheme.textPrimary,
             ),
@@ -177,6 +177,7 @@ class _SyncCardState extends State<SyncCard> {
           Text(
             _getSummaryText(),
             style: const TextStyle(
+              fontSize: 15,
               color: AppTheme.textSecondary,
               fontStyle: FontStyle.italic,
             ),

@@ -1,11 +1,16 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
+import '../models/sensor_reading.dart';
+import '../services/analytics_provider.dart';
+import '../services/ble_types.dart';
+import '../services/pdf_export_service.dart';
+import '../services/sensor_data_provider.dart';
+import '../services/user_profile_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/primary_button.dart';
-import '../services/sensor_data_provider.dart';
-import '../services/ble_types.dart';
-import '../models/sensor_reading.dart';
+import 'personal_info_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -16,9 +21,15 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   List<BleScannedDevice> _scannedDevices = [];
+  bool _isExporting = false;
+  bool _isClearing = false;
 
   @override
   Widget build(BuildContext context) {
+    final profile = context.watch<UserProfileProvider>();
+    final sensorProvider = context.watch<SensorDataProvider>();
+    final hasImage = profile.hasProfileImage;
+
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
@@ -28,29 +39,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 16),
             // Profile Header
             Container(
-              height: 100,
-              width: 100,
+              height: 108,
+              width: 108,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: Colors.white,
                 border: Border.all(color: AppTheme.primaryBlue, width: 3),
-                image: const DecorationImage(
-                  image: NetworkImage(
-                    "https://i.pravatar.cc/300",
-                  ), // Placeholder avatar
-                ),
+                boxShadow: AppTheme.softShadow,
+                image: hasImage
+                    ? DecorationImage(
+                        image: FileImage(File(profile.profileImagePath!)),
+                        fit: BoxFit.cover,
+                      )
+                    : null,
               ),
+              child: !hasImage
+                  ? Icon(
+                      Icons.person_rounded,
+                      size: 56,
+                      color: AppTheme.primaryBlue.withValues(alpha: 0.7),
+                    )
+                  : null,
             ),
             const SizedBox(height: 16),
             Text(
-              "John Doe",
+              profile.name,
               style: Theme.of(
                 context,
-              ).textTheme.displayMedium?.copyWith(fontSize: 24),
+              ).textTheme.displayMedium?.copyWith(fontSize: 26),
             ),
             const SizedBox(height: 4),
             Text(
-              "j.doe@hospital.com",
+              profile.email,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 32),
@@ -61,9 +81,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildSettingTile(
               Icons.person_outline,
               "Personal Information",
-              () {},
+              () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const PersonalInfoScreen(),
+                  ),
+                );
+              },
             ),
-            // Removed Medical ID & Stats option as requested
             _buildSettingTile(
               Icons.devices_rounded,
               "Paired Insoles",
@@ -73,23 +98,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 24),
             _buildSectionHeader("App Preferences"),
             const SizedBox(height: 16),
-            // Removed Dark Mode option as requested
             _buildSwitchTile(
               Icons.notifications_none_rounded,
               "Push Notifications",
-              true,
-              (val) {},
+              sensorProvider.pushNotificationsEnabled,
+              _handlePushNotificationToggle,
             ),
 
             const SizedBox(height: 24),
             _buildSectionHeader("Data Management"),
             const SizedBox(height: 16),
             _buildSettingTile(
-              Icons.file_download_outlined,
-              "Export Health Data (CSV)",
-              () {},
+              Icons.picture_as_pdf_outlined,
+              _isExporting
+                  ? "Exporting Analytics PDF..."
+                  : "Export Health Data (PDF)",
+              _isExporting ? null : _handleExportPdf,
             ),
-            _buildSettingTile(Icons.history_rounded, "Clear History", () {}),
+            _buildSettingTile(
+              Icons.history_rounded,
+              _isClearing ? "Clearing History..." : "Clear History",
+              _isClearing ? null : _handleClearHistory,
+            ),
 
             const SizedBox(height: 40),
             PrimaryButton(
@@ -101,12 +131,164 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 16),
             const Text(
               "App Version 1.0.0",
-              style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
+              style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _handlePushNotificationToggle(bool enabled) async {
+    final sensorProvider = context.read<SensorDataProvider>();
+    final success = await sensorProvider.setPushNotificationsEnabled(enabled);
+
+    if (!mounted) return;
+    if (!success && enabled) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Notification permission is required for real-time anomaly alerts.',
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'Settings',
+            textColor: Colors.white,
+            onPressed: openAppSettings,
+          ),
+        ),
+      );
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          enabled
+              ? 'Push notifications enabled for temperature anomalies (> 2.0 °C)'
+              : 'Push notifications disabled',
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  Future<void> _handleExportPdf() async {
+    setState(() => _isExporting = true);
+    try {
+      final analytics = context.read<AnalyticsProvider>();
+      final profile = context.read<UserProfileProvider>();
+
+      if (!analytics.hasLoaded) {
+        await analytics.fetchHistoricalData();
+      }
+
+      if (analytics.errorMessage != null) {
+        throw Exception(analytics.errorMessage);
+      }
+
+      final entries = analytics.logEntries;
+      final summary = analytics.computeSummary();
+
+      final result = await PdfExportService.exportAnalyticsPdf(
+        entries: entries,
+        summary: summary,
+        userName: profile.name,
+        userEmail: profile.email,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('PDF saved to ${result.displayPath}'),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+          action: result.uri.isNotEmpty
+              ? SnackBarAction(
+                  label: 'Open',
+                  textColor: Colors.white,
+                  onPressed: () => PdfExportService.openPdf(result.uri),
+                )
+              : null,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to export PDF: $e'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  Future<void> _handleClearHistory() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(
+          'Clear History',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'This will clear all readings and notifications recorded up to now and refresh the app with the latest sensor readings.',
+          style: TextStyle(fontSize: 16, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(fontSize: 16)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Clear',
+              style: TextStyle(fontSize: 16, color: Colors.redAccent),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isClearing = true);
+    try {
+      final analytics = context.read<AnalyticsProvider>();
+      final sensorProvider = context.read<SensorDataProvider>();
+
+      await analytics.markHistoryCleared();
+      await sensorProvider.clearHistoryAndRefreshLatest();
+      await analytics.fetchHistoricalData();
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'History cleared and updated with the latest readings.',
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to clear history: $e'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isClearing = false);
+    }
   }
 
   void _showPairedInsolesOptions(BuildContext context) {
@@ -123,7 +305,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             const Text(
               "Paired Insoles",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             _buildOptionTile(
@@ -171,7 +353,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return;
       }
 
-      // Some devices/OS versions still require location for BLE scan
       if ((scanGranted || connectGranted) && locationGranted) {
         if (!mounted) return;
         _scanForDevices(context);
@@ -205,7 +386,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _scanForDevices(BuildContext context) async {
-    // Show scanning dialog
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -218,7 +398,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 CircularProgressIndicator(),
                 SizedBox(height: 16),
-                Text("Scanning for nearby insoles..."),
+                Text(
+                  "Scanning for nearby insoles...",
+                  style: TextStyle(fontSize: 16),
+                ),
               ],
             ),
           ),
@@ -231,7 +414,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final devices = await provider.scanForDevices();
 
       if (!mounted) return;
-      Navigator.of(context).pop(); // Close scanning dialog
+      Navigator.of(context).pop();
 
       setState(() {
         _scannedDevices = devices;
@@ -240,7 +423,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _showDeviceList(context);
     } catch (e) {
       if (!mounted) return;
-      Navigator.of(context).pop(); // Close scanning dialog
+      Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Scan failed: $e"), backgroundColor: Colors.red),
       );
@@ -252,21 +435,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text("No Devices Found"),
+          title: const Text(
+            "No Devices Found",
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
           content: const Text(
             "No DiaSole insoles were found. Make sure they are powered on and in pairing mode.",
+            style: TextStyle(fontSize: 16),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text("OK"),
+              child: const Text("OK", style: TextStyle(fontSize: 16)),
             ),
             TextButton(
               onPressed: () {
                 Navigator.pop(ctx);
                 _scanForDevices(context);
               },
-              child: const Text("Retry"),
+              child: const Text("Retry", style: TextStyle(fontSize: 16)),
             ),
           ],
         ),
@@ -288,7 +475,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               const Text(
                 "Select Insole to Connect",
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
               ..._scannedDevices.map((device) {
@@ -313,9 +500,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       leading: const Icon(Icons.bluetooth, color: AppTheme.primaryBlue),
       title: Text(
         device.name,
-        style: const TextStyle(fontWeight: FontWeight.w600),
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
       ),
-      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 14)),
       onTap: () {
         Navigator.pop(context);
         _connectToDevice(context, device);
@@ -324,13 +511,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _connectToDevice(BuildContext context, BleScannedDevice device) {
-    // Determine which side to assign
     var selectedSide = device.identifiedSide;
     if (selectedSide == null) {
-      // Ask user to manually select side
       _showSideSelectionDialog(context, device);
     } else {
-      // Auto-assign based on identified side
       _performConnection(context, device, selectedSide);
     }
   }
@@ -339,22 +523,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("Select Foot Side"),
-        content: Text("Which foot is ${device.name} for?"),
+        title: const Text(
+          "Select Foot Side",
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          "Which foot is ${device.name} for?",
+          style: const TextStyle(fontSize: 16),
+        ),
         actions: [
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               _performConnection(context, device, DeviceSide.left);
             },
-            child: const Text("Left Foot"),
+            child: const Text("Left Foot", style: TextStyle(fontSize: 16)),
           ),
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
               _performConnection(context, device, DeviceSide.right);
             },
-            child: const Text("Right Foot"),
+            child: const Text("Right Foot", style: TextStyle(fontSize: 16)),
           ),
         ],
       ),
@@ -399,12 +589,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       leading: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: AppTheme.primaryBlue.withOpacity(0.1),
+          color: AppTheme.primaryBlue.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Icon(icon, color: AppTheme.primaryBlue),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      title: Text(
+        title,
+        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
+      ),
       trailing: const Icon(
         Icons.arrow_forward_ios_rounded,
         size: 16,
@@ -422,40 +615,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
         style: const TextStyle(
           color: AppTheme.textSecondary,
           fontWeight: FontWeight.bold,
-          fontSize: 12,
+          fontSize: 14,
           letterSpacing: 1.2,
         ),
       ),
     );
   }
 
-  Widget _buildSettingTile(IconData icon, String title, VoidCallback onTap) {
+  Widget _buildSettingTile(IconData icon, String title, VoidCallback? onTap) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: AppTheme.softShadow,
         ),
-        child: ListTile(
-          onTap: onTap,
-          leading: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppTheme.background,
-              borderRadius: BorderRadius.circular(8),
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            onTap: onTap,
+            leading: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppTheme.background,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, color: AppTheme.textPrimary, size: 22),
             ),
-            child: Icon(icon, color: AppTheme.textPrimary, size: 20),
-          ),
-          title: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-          ),
-          trailing: const Icon(
-            Icons.arrow_forward_ios_rounded,
-            size: 16,
-            color: AppTheme.textSecondary,
+            title: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
+            ),
+            trailing: const Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 16,
+              color: AppTheme.textSecondary,
+            ),
           ),
         ),
       ),
@@ -472,27 +669,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           boxShadow: AppTheme.softShadow,
         ),
-        child: ListTile(
-          leading: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppTheme.background,
-              borderRadius: BorderRadius.circular(8),
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppTheme.background,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, color: AppTheme.textPrimary, size: 22),
             ),
-            child: Icon(icon, color: AppTheme.textPrimary, size: 20),
-          ),
-          title: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-          ),
-          trailing: Switch(
-            value: value,
-            activeThumbColor: AppTheme.primaryBlue,
-            onChanged: onChanged,
+            title: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
+            ),
+            trailing: Switch(
+              value: value,
+              activeThumbColor: AppTheme.primaryBlue,
+              onChanged: onChanged,
+            ),
           ),
         ),
       ),
