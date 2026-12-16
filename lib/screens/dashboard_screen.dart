@@ -98,26 +98,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ],
         ),
-        Row(
-          children: [
-            const Icon(
-              Icons.battery_charging_full_rounded,
-              color: Colors.green,
-              size: 20,
-            ),
-            const SizedBox(width: 4),
-            const Text(
-              "78%",
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-            ),
-            const SizedBox(width: 12),
-            Icon(
-              Icons.bluetooth_connected_rounded,
-              color: AppTheme.primaryBlue,
-              size: 20,
-            ),
-          ],
-        ),
       ],
     );
   }

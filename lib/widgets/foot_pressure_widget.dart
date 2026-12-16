@@ -287,7 +287,7 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
     
     String displayValue = _displayType == "Temperature" 
         ? (temp != null ? "${formatVal(temp)} °C" : "-- °C")
-        : "${formatVal(pressure)} kPa";
+        : "${formatVal(pressure)} g/cm²";
         
     Color valueColor;
     if (_displayType == "Temperature" && tempDiff != null) {
@@ -304,7 +304,7 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(12),
@@ -313,8 +313,8 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
       child: Row(
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 28,
+            height: 28,
             decoration: BoxDecoration(
               color: Colors.blue.shade100,
               shape: BoxShape.circle,
@@ -325,25 +325,23 @@ class _FootPressureWidgetState extends State<FootPressureWidget> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: Colors.blue.shade900,
-                  fontSize: 17,
+                  fontSize: 14,
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 16),
-          Icon(Icons.circle, size: 14, color: valueColor),
           const SizedBox(width: 8),
+          Icon(Icons.circle, size: 10, color: valueColor),
+          const SizedBox(width: 6),
           Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                displayValue,
-                style: TextStyle(
-                  fontSize: 20, 
-                  color: Colors.grey.shade800, 
-                  fontWeight: FontWeight.w600,
-                ),
+            child: Text(
+              displayValue,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade800,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

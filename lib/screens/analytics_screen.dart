@@ -437,7 +437,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             touchTooltipData: BarTouchTooltipData(
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
                 return BarTooltipItem(
-                  '${dayLabels[group.x.toInt()]}\n${rod.toY.toStringAsFixed(1)} ${type == "Pressure" ? 'kPa' : '°C'}',
+                  '${dayLabels[group.x.toInt()]}\n${rod.toY.toStringAsFixed(1)} ${type == "Pressure" ? 'g/cm²' : '°C'}',
                   const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -517,7 +517,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           _buildSummaryRow(
             Icons.compress_rounded,
             "Avg Pressure",
-            '${summary.avgPressure.toStringAsFixed(1)} kPa',
+            '${summary.avgPressure.toStringAsFixed(1)} g/cm²',
           ),
           const Divider(height: 24),
           _buildSummaryRow(
@@ -531,7 +531,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           _buildSummaryRow(
             Icons.trending_up_rounded,
             "Peak Pressure",
-            '${summary.peakPressure.toStringAsFixed(1)} kPa',
+            '${summary.peakPressure.toStringAsFixed(1)} g/cm²',
           ),
           const Divider(height: 24),
           _buildSummaryRow(

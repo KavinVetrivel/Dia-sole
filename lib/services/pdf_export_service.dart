@@ -183,7 +183,7 @@ class PdfExportService {
             data: [
               [
                 'Average Pressure',
-                '${summary.avgPressure.toStringAsFixed(1)} kPa',
+                '${summary.avgPressure.toStringAsFixed(1)} g/cm²',
               ],
               [
                 'Average Temperature',
@@ -193,7 +193,7 @@ class PdfExportService {
               ],
               [
                 'Peak Pressure',
-                '${summary.peakPressure.toStringAsFixed(1)} kPa',
+                '${summary.peakPressure.toStringAsFixed(1)} g/cm²',
               ],
               [
                 'Temperature Range',
@@ -224,7 +224,7 @@ class PdfExportService {
             ),
             cellStyle: const pw.TextStyle(fontSize: 10),
             cellPadding: const pw.EdgeInsets.all(6),
-            headers: ['Day', 'Avg Pressure (kPa)', 'Avg Temperature (°C)'],
+            headers: ['Day', 'Avg Pressure (g/cm²)', 'Avg Temperature (°C)'],
             data: List.generate(7, (i) {
               final day = i + 1;
               final pList = weeklyPressure[day]!;
@@ -261,7 +261,7 @@ class PdfExportService {
             cellPadding: const pw.EdgeInsets.all(6),
             headers: [
               'Month',
-              'Peak Pressure Anomaly (>= 70 kPa)',
+              'Peak Pressure Anomaly (>= 70 g/cm²)',
               'Peak Temp Anomaly (> 2 °C diff)',
             ],
             data: List.generate(12, (i) {
@@ -270,7 +270,7 @@ class PdfExportService {
               final tAnom = monthlyTempAnomalies[m];
               return [
                 _monthLabels[i],
-                pAnom != null ? '${pAnom.toStringAsFixed(1)} kPa' : 'None',
+                pAnom != null ? '${pAnom.toStringAsFixed(1)} g/cm²' : 'None',
                 tAnom != null ? '${tAnom.toStringAsFixed(1)} °C' : 'None',
               ];
             }),
@@ -304,7 +304,7 @@ class PdfExportService {
               cellPadding: const pw.EdgeInsets.all(5),
               headers: [
                 'Timestamp',
-                'Avg Pressure (kPa)',
+                'Avg Pressure (g/cm²)',
                 'Avg Temp (°C)',
                 'Pressure Anomaly',
                 'Temp Anomaly',
@@ -317,7 +317,7 @@ class PdfExportService {
                       ? e.avgTemperature.toStringAsFixed(1)
                       : 'N/A',
                   e.maxPressureAnomaly != null
-                      ? '${e.maxPressureAnomaly!.toStringAsFixed(1)} kPa'
+                      ? '${e.maxPressureAnomaly!.toStringAsFixed(1)} g/cm²'
                       : 'Normal',
                   e.maxTempAnomaly != null
                       ? '${e.maxTempAnomaly!.toStringAsFixed(1)} °C'
